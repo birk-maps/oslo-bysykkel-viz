@@ -27,10 +27,11 @@ async function initApp() {
   // To separate lag: prikker og labels
   const stationLayer = new GraphicsLayer({ title: "Bysykkelstasjoner" });
   const labelLayer = new GraphicsLayer({ title: "Labels", minScale: 25000 });
+  const stopLayer = new GraphicsLayer({ title: "Holdeplasser", visible: true });
 
   const map = new ArcGISMap({
     basemap: darkBasemap,
-    layers: [stationLayer, labelLayer]
+    layers: [stationLayer, labelLayer, stopLayer]
   });
 
   const view = new MapView({
@@ -61,8 +62,11 @@ async function initApp() {
   // Initialiser FlowRenderer
   const flowLayer = await initFlowLayer(map);
 
+  // Initialiser holdeplasser
+  await initStopLayer(view, stopLayer);
+
   // Sett opp UI
-  initUI(view, stationLayer, labelLayer, flowLayer);
+  initUI(view, stationLayer, labelLayer, flowLayer, stopLayer);
 }
 
 // ============================================================
@@ -118,14 +122,15 @@ async function fetchStationStatus() {
 // STASJONSLAG
 // ============================================================
 
-let Graphic, Point, SimpleMarkerSymbol, TextSymbol;
+let Graphic, Point, SimpleMarkerSymbol, TextSymbol, PictureMarkerSymbol;
 
 async function loadStationModules() {
-  [Graphic, Point, SimpleMarkerSymbol, TextSymbol] = await Promise.all([
+  [Graphic, Point, SimpleMarkerSymbol, TextSymbol, PictureMarkerSymbol] = await Promise.all([
     $arcgis.import("@arcgis/core/Graphic.js"),
     $arcgis.import("@arcgis/core/geometry/Point.js"),
     $arcgis.import("@arcgis/core/symbols/SimpleMarkerSymbol.js"),
-    $arcgis.import("@arcgis/core/symbols/TextSymbol.js")
+    $arcgis.import("@arcgis/core/symbols/TextSymbol.js"),
+    $arcgis.import("@arcgis/core/symbols/PictureMarkerSymbol.js")
   ]);
 }
 
@@ -149,19 +154,14 @@ function getCategoryColor(category) {
 
 /**
  * Skalerer prikkstørrelse basert på zoom-nivå
- * Zoom 11-12: små prikker, zoom 14+: store prikker
+ * Alle prikker er like store — bare zoom bestemmer størrelsen
  */
-function getZoomScale(zoom) {
-  if (zoom >= 15) return 1.0;
-  if (zoom <= 12) return 0.35;
-  return 0.35 + (zoom - 12) / (15 - 12) * 0.65;
-}
-
 function getSymbolSize(capacity, zoom) {
-  const baseMin = 18, baseMax = 34, minCap = 5, maxCap = 50;
-  const clamped = Math.max(minCap, Math.min(maxCap, capacity));
-  const baseSize = baseMin + ((clamped - minCap) / (maxCap - minCap)) * (baseMax - baseMin);
-  return baseSize * getZoomScale(zoom);
+  if (zoom >= 16) return 22;
+  if (zoom >= 15) return 20;
+  if (zoom >= 14) return 16;
+  if (zoom >= 13) return 12;
+  return 7;
 }
 
 function createPopupContent(info, status) {
@@ -226,8 +226,9 @@ function createStationGraphics(stationInfo, statuses, zoom) {
       }
     }));
 
-    // Tekst-label
-    const fontSize = Math.max(7, Math.round(size * 0.38));
+    // Tekst-label — vis bare ved zoom 14+
+    if (zoom < 14) continue;
+    const fontSize = size >= 20 ? 9 : 7;
     labels.push(new Graphic({
       geometry: point,
       symbol: new TextSymbol({
@@ -355,26 +356,223 @@ async function initFlowLayer(map) {
 }
 
 // ============================================================
+// HOLDEPLASSER (Entur avgangstavle)
+// ============================================================
+
+/**
+ * Henter neste avganger for en holdeplass, filtrert på angitte linjer
+ */
+async function fetchDepartures(stopId) {
+  const query = `{
+    stopPlace(id: "${stopId}") {
+      name
+      estimatedCalls(numberOfDepartures: 12) {
+        expectedDepartureTime
+        realtime
+        destinationDisplay { frontText }
+        serviceJourney {
+          line { publicCode transportMode }
+        }
+      }
+    }
+  }`;
+
+  const response = await fetch(APP_CONFIG.entur.journeyPlannerGraphQL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "ET-Client-Name": APP_CONFIG.entur.clientName
+    },
+    body: JSON.stringify({ query })
+  });
+
+  const data = await response.json();
+  return data.data?.stopPlace?.estimatedCalls || [];
+}
+
+function createDeparturePopup(stopName, departures) {
+  if (departures.length === 0) return "<p>Ingen avganger funnet</p>";
+
+  // Grupper avganger etter destinasjon (retning)
+  const groups = {};
+  for (const d of departures) {
+    const dest = d.destinationDisplay.frontText;
+    if (!groups[dest]) groups[dest] = [];
+    groups[dest].push(d);
+  }
+
+  // Finn transporttyper for ikon
+  const modes = new Set(departures.map(d => d.serviceJourney.line.transportMode));
+  const icons = [];
+  if (modes.has("tram")) icons.push('<span class="dep-mode-icon">&#x1F68B;</span>');
+  if (modes.has("bus")) icons.push('<span class="dep-mode-icon">&#x1F68D;</span>');
+
+  // Bygg retningsgrupper
+  let groupsHtml = "";
+  for (const [dest, deps] of Object.entries(groups)) {
+    const times = deps.map(d => {
+      const time = new Date(d.expectedDepartureTime);
+      const now = new Date();
+      const diffMin = Math.round((time - now) / 60000);
+      const timeStr = diffMin <= 0 ? "Nå" : diffMin < 60 ? `${diffMin} min` : time.toLocaleTimeString("no-NO", { hour: "2-digit", minute: "2-digit" });
+      const mode = d.serviceJourney.line.transportMode;
+      const lineCode = d.serviceJourney.line.publicCode;
+      const colorClass = mode === "tram" ? "tram" : "bus";
+      return { lineCode, colorClass, timeStr, urgent: diffMin <= 3 };
+    });
+
+    const timeBadges = times.slice(0, 4).map(t =>
+      `<span class="dep-next-time${t.urgent ? ' urgent' : ''}">${t.timeStr}</span>`
+    ).join("");
+
+    const lineCode = times[0].lineCode;
+    const colorClass = times[0].colorClass;
+
+    groupsHtml += `<div class="dep-direction">
+      <div class="dep-dir-header">
+        <span class="dep-line ${colorClass}">${lineCode}</span>
+        <span class="dep-dir-dest">${dest}</span>
+      </div>
+      <div class="dep-dir-times">${timeBadges}</div>
+    </div>`;
+  }
+
+  return `<div class="dep-board">
+    <div class="dep-title">${icons.join(" ")} ${stopName}</div>
+    ${groupsHtml}
+  </div>`;
+}
+
+/**
+ * Lager SVG data-URL for holdeplass-ikon
+ * Firkant med avrundede hjørner + trikk/buss-ikon inni
+ */
+function createStopIconSvg(hasTram, hasBus) {
+  // Trikk+buss = blå, kun buss = rød, kun trikk = blå
+  const bgColor = hasBus && !hasTram ? "#cc1818" : "#00b4ff";
+
+  // Trikk-ikon — sentrert i 30x30 viewBox
+  const tramIcon = `<g fill="none" stroke="white" stroke-width="1.5" stroke-linecap="round">
+    <rect x="9" y="7" width="12" height="13" rx="2"/>
+    <line x1="15" y1="7" x2="15" y2="4"/>
+    <line x1="9" y1="15" x2="21" y2="15"/>
+    <circle cx="12" cy="17.5" r="1" fill="white"/>
+    <circle cx="18" cy="17.5" r="1" fill="white"/>
+    <line x1="11" y1="20" x2="9" y2="23"/>
+    <line x1="19" y1="20" x2="21" y2="23"/>
+  </g>`;
+
+  // Buss-ikon — sentrert i 30x30 viewBox
+  const busIcon = `<g fill="none" stroke="white" stroke-width="1.5" stroke-linecap="round">
+    <rect x="8" y="7" width="14" height="13" rx="3"/>
+    <rect x="10" y="9" width="10" height="5" rx="1"/>
+    <line x1="8" y1="16" x2="22" y2="16"/>
+    <circle cx="11.5" cy="20" r="1.2" fill="white"/>
+    <circle cx="18.5" cy="20" r="1.2" fill="white"/>
+    <line x1="8" y1="20" x2="8" y2="22"/>
+    <line x1="22" y1="20" x2="22" y2="22"/>
+  </g>`;
+
+  const icon = hasTram ? tramIcon : busIcon;
+
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 30 30">
+    <rect x="1" y="1" width="28" height="28" rx="6" fill="${bgColor}" stroke="white" stroke-width="1.5"/>
+    ${icon}
+  </svg>`;
+
+  return "data:image/svg+xml;base64," + btoa(svg);
+}
+
+async function initStopLayer(view, stopLayer) {
+  for (const stop of APP_CONFIG.entur.stops) {
+    const stopPoint = new Point({ longitude: stop.lon, latitude: stop.lat });
+
+    // Bestem om stoppet har trikk og/eller buss
+    const hasTram = stop.lines.some(l => ["RUT:Line:12", "RUT:Line:15", "RUT:Line:18"].includes(l));
+    const hasBus = stop.lines.some(l => ["RUT:Line:30", "RUT:Line:58"].includes(l));
+    const iconUrl = createStopIconSvg(hasTram, hasBus);
+
+    // Holdeplass-markør
+    stopLayer.add(new Graphic({
+      geometry: stopPoint,
+      symbol: new PictureMarkerSymbol({
+        url: iconUrl,
+        width: 24,
+        height: 24
+      }),
+      attributes: { stopId: stop.id, stopName: stop.name, lines: JSON.stringify(stop.lines) },
+      popupTemplate: {
+        title: stop.name,
+        content: loadDepartureContent
+      }
+    }));
+
+    // Navn-label
+    stopLayer.add(new Graphic({
+      geometry: stopPoint,
+      symbol: new TextSymbol({
+        text: stop.name,
+        color: [255, 255, 255],
+        font: { size: 9, family: "Avenir Next", weight: "bold" },
+        haloColor: [0, 0, 0, 0.7],
+        haloSize: 1.5,
+        yoffset: 18
+      })
+    }));
+  }
+
+  console.log(`Holdeplasser: ${APP_CONFIG.entur.stops.length} stopp lagt til`);
+}
+
+/**
+ * Dynamisk popup: henter sanntidsavganger fra Entur når bruker klikker
+ */
+function loadDepartureContent(feature) {
+  const stopId = feature.graphic.attributes.stopId;
+  const stopName = feature.graphic.attributes.stopName;
+
+  const container = document.createElement("div");
+  container.innerHTML = '<p style="color: #a0a0b0; padding: 8px 0;">Henter avganger...</p>';
+
+  fetchDepartures(stopId).then(departures => {
+    container.innerHTML = createDeparturePopup(stopName, departures);
+  }).catch(() => {
+    container.innerHTML = '<p style="color: #db504a;">Kunne ikke hente avganger</p>';
+  });
+
+  return container;
+}
+
+// ============================================================
 // UI-KONTROLLER
 // ============================================================
 
-function initUI(view, stationLayer, labelLayer, flowLayer) {
+function initUI(view, stationLayer, labelLayer, flowLayer, stopLayer) {
+  const allBtns = ["btn-realtime", "btn-flow"];
+
+  function setActiveMode(activeBtn) {
+    allBtns.forEach(id => document.getElementById(id).classList.remove("active"));
+    document.getElementById(activeBtn).classList.add("active");
+  }
+
   document.getElementById("btn-realtime").addEventListener("click", () => {
     stationLayer.visible = true;
     labelLayer.visible = true;
     flowLayer.visible = false;
-    document.getElementById("btn-realtime").classList.add("active");
-    document.getElementById("btn-flow").classList.remove("active");
+    stopLayer.visible = true;
+    setActiveMode("btn-realtime");
     document.getElementById("legend-container").style.display = "block";
+    document.getElementById("transport-legend").style.display = "block";
   });
 
   document.getElementById("btn-flow").addEventListener("click", () => {
     stationLayer.visible = false;
     labelLayer.visible = false;
     flowLayer.visible = true;
-    document.getElementById("btn-flow").classList.add("active");
-    document.getElementById("btn-realtime").classList.remove("active");
+    stopLayer.visible = false;
+    setActiveMode("btn-flow");
     document.getElementById("legend-container").style.display = "none";
+    document.getElementById("transport-legend").style.display = "none";
   });
 
   document.getElementById("sidebar-toggle").addEventListener("click", () => {

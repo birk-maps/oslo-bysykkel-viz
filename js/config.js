@@ -28,6 +28,29 @@ const APP_CONFIG = {
   // Oppdateringsintervall i millisekunder (60 sek)
   refreshInterval: 60000,
 
+  // Entur kollektivtransport — avgangstavler
+  entur: {
+    clientName: "geodata-bysykkelvis",
+    journeyPlannerGraphQL: "https://api.entur.io/journey-planner/v3/graphql",
+    // Holdeplasser vi viser på kartet
+    stops: [
+      {
+        id: "NSR:StopPlace:58185",
+        name: "Sandaker senter",
+        lat: 59.939031,
+        lon: 10.768812,
+        lines: ["RUT:Line:12", "RUT:Line:15", "RUT:Line:18", "RUT:Line:30"]
+      },
+      {
+        id: "NSR:StopPlace:6400",
+        name: "Nordpolen skole",
+        lat: 59.940295,
+        lon: 10.772589,
+        lines: ["RUT:Line:30", "RUT:Line:58"]
+      }
+    ]
+  },
+
   // Fargeskjema — dempede, moderne farger
   colors: {
     bikesFull: [72, 199, 174],    // teal/grønn - mange sykler
@@ -35,6 +58,8 @@ const APP_CONFIG = {
     bikesEmpty: [219, 80, 74],    // dempet rød - tomt
     offline: [80, 80, 95],        // mørk grå - ute av drift
     flow: [123, 47, 247],         // lilla - flytlinjer
-    accent: [72, 199, 174]        // teal - aksent
+    accent: [72, 199, 174],       // teal - aksent
+    tram: [0, 180, 255],          // blå - trikk
+    bus: [255, 140, 0]            // oransje - buss
   }
 };
