@@ -1,0 +1,15 @@
+# Claude Code konfigurasjon
+.claude/
+
+# Node modules
+node_modules/
+
+# OS-filer
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor-filer
+.vscode/
+*.swp
+*.swo
