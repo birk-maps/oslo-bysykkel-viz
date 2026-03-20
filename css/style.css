@@ -1,0 +1,326 @@
+/* === Oslo Bysykkel - Mørkt tema === */
+
+:root {
+  --bg-primary: #1a1a2e;
+  --bg-surface: #16213e;
+  --bg-card: #1f2b47;
+  --text-primary: #e0e0e0;
+  --text-secondary: #a0a0b0;
+  --accent-cyan: #00d4ff;
+  --accent-orange: #ff6b35;
+  --accent-gold: #ffd700;
+  --accent-purple: #7b2ff7;
+  --border: rgba(255, 255, 255, 0.08);
+  --shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+  --radius: 12px;
+  --header-height: 56px;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: "Avenir Next", "Segoe UI", sans-serif;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  overflow: hidden;
+}
+
+/* === Header === */
+#header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--header-height);
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px;
+  z-index: 100;
+  box-shadow: var(--shadow);
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+#header h1 {
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: var(--accent-cyan);
+  letter-spacing: 0.5px;
+}
+
+.header-stat {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+/* === Layer toggle === */
+.layer-toggle {
+  display: flex;
+  gap: 2px;
+  background: var(--bg-primary);
+  border-radius: 8px;
+  padding: 3px;
+}
+
+.toggle-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-secondary);
+  padding: 6px 16px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.85rem;
+  font-family: inherit;
+  transition: all 0.2s ease;
+}
+
+.toggle-btn:hover {
+  color: var(--text-primary);
+}
+
+.toggle-btn.active {
+  background: var(--accent-cyan);
+  color: var(--bg-primary);
+  font-weight: 600;
+}
+
+/* === Map container === */
+#viewDiv {
+  position: absolute;
+  top: var(--header-height);
+  left: 0;
+  right: 0;
+  bottom: 0;
+}
+
+/* === Sidebar === */
+#sidebar {
+  position: fixed;
+  top: calc(var(--header-height) + 12px);
+  right: 12px;
+  width: 280px;
+  background: var(--bg-surface);
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  z-index: 90;
+  padding: 20px;
+  transition: transform 0.3s ease;
+  max-height: calc(100vh - var(--header-height) - 24px);
+  overflow-y: auto;
+}
+
+#sidebar.collapsed {
+  transform: translateX(calc(100% + 12px));
+}
+
+#sidebar h2 {
+  font-size: 1rem;
+  font-weight: 600;
+  margin-bottom: 12px;
+  color: var(--accent-cyan);
+}
+
+#sidebar h3 {
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin-bottom: 8px;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+/* === Stats grid === */
+.stats-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.stat-card {
+  background: var(--bg-card);
+  border-radius: 8px;
+  padding: 12px;
+  text-align: center;
+}
+
+.stat-value {
+  display: block;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--accent-cyan);
+}
+
+.stat-label {
+  display: block;
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+.last-updated {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  margin-bottom: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+/* === Legend === */
+#legend-container {
+  margin-top: 4px;
+}
+
+.legend-items {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.filter-toggle {
+  cursor: pointer;
+  padding: 4px 6px;
+  border-radius: 6px;
+  transition: opacity 0.2s;
+}
+
+.filter-toggle:hover {
+  background: var(--bg-card);
+}
+
+.filter-toggle input[type="checkbox"] {
+  display: none;
+}
+
+.filter-toggle:has(input:not(:checked)) {
+  opacity: 0.35;
+}
+
+.filter-toggle:has(input:not(:checked)) .legend-dot {
+  background: var(--text-secondary) !important;
+}
+
+.legend-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+/* === Sidebar toggle === */
+#sidebar-toggle {
+  position: absolute;
+  top: 50%;
+  left: -32px;
+  transform: translateY(-50%);
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-right: none;
+  border-radius: 8px 0 0 8px;
+  color: var(--text-secondary);
+  width: 32px;
+  height: 40px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+}
+
+#sidebar-toggle:hover {
+  color: var(--accent-cyan);
+}
+
+/* === ArcGIS popup overrides === */
+.esri-popup__main-container {
+  background: var(--bg-surface) !important;
+  color: var(--text-primary) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: var(--radius) !important;
+}
+
+.esri-popup__header-title {
+  color: var(--accent-cyan) !important;
+  font-weight: 600 !important;
+}
+
+/* === Custom popup content === */
+.popup-station {
+  padding: 4px 0;
+}
+
+.popup-station .stat-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.popup-station .stat-row:last-child {
+  border-bottom: none;
+}
+
+.popup-station .stat-row .label {
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}
+
+.popup-station .stat-row .value {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.popup-station .value.high { color: var(--accent-cyan); }
+.popup-station .value.medium { color: var(--accent-gold); }
+.popup-station .value.low { color: var(--accent-orange); }
+
+/* === Responsive === */
+@media (max-width: 640px) {
+  #sidebar {
+    width: calc(100vw - 24px);
+    right: 12px;
+  }
+
+  #header h1 {
+    font-size: 1rem;
+  }
+
+  .toggle-btn {
+    padding: 6px 12px;
+    font-size: 0.75rem;
+  }
+}
+
+/* === Scrollbar === */
+#sidebar::-webkit-scrollbar {
+  width: 4px;
+}
+
+#sidebar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+#sidebar::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 2px;
+}

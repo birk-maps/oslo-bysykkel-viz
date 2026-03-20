@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Oslo Bysykkel - Sanntidsvisualisering</title>
+  <link rel="stylesheet" href="https://js.arcgis.com/5.0/esri/themes/dark/main.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header id="header">
+    <div class="header-left">
+      <h1>Oslo Bysykkel</h1>
+      <span id="station-count" class="header-stat"></span>
+    </div>
+    <div class="header-right">
+      <div class="layer-toggle">
+        <button id="btn-realtime" class="toggle-btn active">Sanntid</button>
+        <button id="btn-flow" class="toggle-btn">Strømmer</button>
+      </div>
+    </div>
+  </header>
+
+  <div id="viewDiv"></div>
+
+  <div id="sidebar">
+    <div id="info-panel">
+      <h2>Oversikt</h2>
+      <div class="stats-grid">
+        <div class="stat-card">
+          <span class="stat-value" id="total-bikes">-</span>
+          <span class="stat-label">Sykler tilgjengelig</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-value" id="total-docks">-</span>
+          <span class="stat-label">Ledige plasser</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-value" id="total-ebikes">-</span>
+          <span class="stat-label">E-sykler</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-value" id="total-stations">-</span>
+          <span class="stat-label">Stasjoner aktive</span>
+        </div>
+      </div>
+      <p class="last-updated">Sist oppdatert: <span id="update-time">-</span></p>
+    </div>
+    <div id="legend-container">
+      <h3>Filter</h3>
+      <div class="legend-items">
+        <label class="legend-item filter-toggle">
+          <input type="checkbox" data-filter="full" checked>
+          <span class="legend-dot" style="background: #48c7ae;"></span>
+          Mange sykler
+        </label>
+        <label class="legend-item filter-toggle">
+          <input type="checkbox" data-filter="half" checked>
+          <span class="legend-dot" style="background: #ebb434;"></span>
+          Halvfullt
+        </label>
+        <label class="legend-item filter-toggle">
+          <input type="checkbox" data-filter="empty" checked>
+          <span class="legend-dot" style="background: #db504a;"></span>
+          Få/ingen sykler
+        </label>
+        <label class="legend-item filter-toggle">
+          <input type="checkbox" data-filter="offline" checked>
+          <span class="legend-dot" style="background: #50505f;"></span>
+          Ute av drift
+        </label>
+      </div>
+    </div>
+    <button id="sidebar-toggle" title="Skjul/vis panel">&#9776;</button>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script type="module">
+    // Last ArcGIS JS API først, deretter vår app
+    await import("https://js.arcgis.com/5.0/");
+    await import("./js/main.js");
+  </script>
+</body>
+</html>

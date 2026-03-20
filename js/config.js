@@ -1,11 +1,11 @@
 /**
  * Oslo Bysykkel - Konfigurasjon
- * Endre API-nøkkel og service-URL-er her
+ * Endre service-URL-er og innstillinger her
  */
-var APP_CONFIG = {
-  // ArcGIS API Key - hent fra https://developers.arcgis.com/
-  // Trenger "Basemaps" scope
-  apiKey: "DIN_API_NOKKEL_HER",
+const APP_CONFIG = {
+  // Geodata Online Mørk kanvas basemap (ingen auth nødvendig)
+  basemapUrl:
+    "https://vector.services.geodataonline.no/arcgis/rest/services/GeocacheVector/GeocacheKanvasMork_WM/VectorTileServer",
 
   // GBFS sanntidsendepunkter (ingen autentisering nødvendig)
   stationInfoUrl:
@@ -24,18 +24,17 @@ var APP_CONFIG = {
   // Kartstandarder
   center: [10.75, 59.92],
   zoom: 13,
-  basemap: "dark-gray-vector",
 
-  // Oppdateringsintervall i millisekunder (15 sek)
-  refreshInterval: 15000,
+  // Oppdateringsintervall i millisekunder (60 sek)
+  refreshInterval: 60000,
 
-  // Fargeskjema
+  // Fargeskjema — dempede, moderne farger
   colors: {
-    bikesFull: [0, 212, 255],     // cyan - mange sykler
-    bikesHalf: [255, 215, 0],     // gull - halvfullt
-    bikesEmpty: [255, 107, 53],   // oransje - tomt
-    offline: [85, 85, 85],        // grå - ute av drift
+    bikesFull: [72, 199, 174],    // teal/grønn - mange sykler
+    bikesHalf: [235, 180, 52],    // varm amber - halvfullt
+    bikesEmpty: [219, 80, 74],    // dempet rød - tomt
+    offline: [80, 80, 95],        // mørk grå - ute av drift
     flow: [123, 47, 247],         // lilla - flytlinjer
-    accent: [0, 212, 255]         // cyan - aksent
+    accent: [72, 199, 174]        // teal - aksent
   }
 };
