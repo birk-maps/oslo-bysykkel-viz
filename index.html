@@ -16,7 +16,7 @@
     <div class="header-right">
       <div class="layer-toggle">
         <button id="btn-realtime" class="toggle-btn active">Sanntid</button>
-        <button id="btn-flow" class="toggle-btn">Strømmer</button>
+        <button id="btn-flow" class="toggle-btn">Historiske data</button>
       </div>
     </div>
   </header>
@@ -75,15 +75,48 @@
       <h3>Holdeplasser</h3>
       <div class="legend-items">
         <div class="legend-item">
-          <span class="legend-stop-icon" style="background: #00b4ff;">&#x1F68B;</span>
+          <span class="legend-stop-icon" style="background: #00b4ff;">T</span>
           Sandaker senter
         </div>
         <div class="legend-item">
-          <span class="legend-stop-icon" style="background: #cc1818;">&#x1F68D;</span>
+          <span class="legend-stop-icon" style="background: #cc1818;">B</span>
           Nordpolen skole
         </div>
       </div>
       <p class="transport-hint">Klikk på en holdeplass for å se sanntidsavganger.</p>
+    </div>
+    <div id="flow-controls" style="display:none; margin-top: 16px;">
+      <h3>Historiske data</h3>
+      <div class="period-selector">
+        <span class="period-label">Tidsperiode</span>
+        <div class="period-btns" id="period-btns"></div>
+      </div>
+      <div class="trail-type-toggle">
+        <button class="trail-btn active" data-trail-type="flowline">Flowline</button>
+        <button class="trail-btn" data-trail-type="wavefront">Wavefront</button>
+      </div>
+      <div class="flow-sliders">
+        <label class="slider-row">
+          <span>Tetthet</span>
+          <input type="range" id="sl-density" min="0.1" max="3" step="0.1" value="1.5">
+          <span id="val-density">1.5</span>
+        </label>
+        <label class="slider-row">
+          <span>Hastighet</span>
+          <input type="range" id="sl-speed" min="1" max="20" step="1" value="5">
+          <span id="val-speed">5</span>
+        </label>
+        <label class="slider-row">
+          <span>Sporlengde</span>
+          <input type="range" id="sl-length" min="20" max="300" step="10" value="80">
+          <span id="val-length">80</span>
+        </label>
+        <label class="slider-row">
+          <span>Sporbredde</span>
+          <input type="range" id="sl-width" min="0.5" max="5" step="0.5" value="2">
+          <span id="val-width">2</span>
+        </label>
+      </div>
     </div>
     <button id="sidebar-toggle" title="Skjul/vis panel">&#9776;</button>
   </div>

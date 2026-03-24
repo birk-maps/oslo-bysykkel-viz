@@ -13,13 +13,15 @@ const APP_CONFIG = {
   stationStatusUrl:
     "https://gbfs.urbansharing.com/oslobysykkel.no/station_status.json",
 
-  // Publisert FlowRenderer imagery service fra ArcGIS Online
-  // Fylles inn etter at UV-raster er publisert (se Fase 3 i planen)
-  flowServiceUrl: "",
-
-  // Esri demo wind service - brukes som placeholder til egen tjeneste er klar
-  demoFlowServiceUrl:
-    "https://tiledimageservices.arcgis.com/V6ZHFr6zdgNZuVG0/arcgis/rest/services/NOAA_METAR_Wind_StdTime_Tiles/ImageServer",
+  // Historiske sykkelstrøm-tjenester (juli 2025, 4-timersperioder)
+  flowPeriods: [
+    { id: "h00_03", label: "00–04", url: "https://tiledimageservices.arcgis.com/2JyTvMWQSnM2Vi8q/arcgis/rest/services/uv_flow_h00_03/ImageServer" },
+    { id: "h04_07", label: "04–08", url: "https://tiledimageservices.arcgis.com/2JyTvMWQSnM2Vi8q/arcgis/rest/services/uv_flow_h04_07/ImageServer" },
+    { id: "h08_11", label: "08–12", url: "https://tiledimageservices.arcgis.com/2JyTvMWQSnM2Vi8q/arcgis/rest/services/uv_flow_h08_11_2/ImageServer" },
+    { id: "h12_15", label: "12–16", url: "https://tiledimageservices.arcgis.com/2JyTvMWQSnM2Vi8q/arcgis/rest/services/uv_flow_h12_15/ImageServer" },
+    { id: "h16_19", label: "16–20", url: "https://tiledimageservices.arcgis.com/2JyTvMWQSnM2Vi8q/arcgis/rest/services/uv_flow_h16_19/ImageServer" },
+    { id: "h20_23", label: "20–24", url: "https://tiledimageservices.arcgis.com/2JyTvMWQSnM2Vi8q/arcgis/rest/services/uv_flow_h20_23/ImageServer" }
+  ],
 
   // Kartstandarder
   center: [10.75, 59.92],
@@ -57,7 +59,7 @@ const APP_CONFIG = {
     bikesHalf: [235, 180, 52],    // varm amber - halvfullt
     bikesEmpty: [219, 80, 74],    // dempet rød - tomt
     offline: [80, 80, 95],        // mørk grå - ute av drift
-    flow: [123, 47, 247],         // lilla - flytlinjer
+    flow: [25, 100, 90],          // teal - Oslo Bysykkel-farge
     accent: [72, 199, 174],       // teal - aksent
     tram: [0, 180, 255],          // blå - trikk
     bus: [255, 140, 0]            // oransje - buss

@@ -60,13 +60,13 @@ async function initApp() {
   });
 
   // Initialiser FlowRenderer
-  const flowLayer = await initFlowLayer(map);
+  const { flowLayer, ImageryTileLayerClass, FlowRendererClass } = await initFlowLayer(map);
 
   // Initialiser holdeplasser
   await initStopLayer(view, stopLayer);
 
   // Sett opp UI
-  initUI(view, stationLayer, labelLayer, flowLayer, stopLayer);
+  initUI(view, map, stationLayer, labelLayer, flowLayer, stopLayer, ImageryTileLayerClass, FlowRendererClass);
 }
 
 // ============================================================
@@ -322,37 +322,50 @@ function startAutoRefresh(stationLayer, labelLayer) {
 // FLYTVISUALISERING
 // ============================================================
 
+function buildFlowRenderer(FlowRenderer, overrides = {}) {
+  const wavefront = (overrides.style === "wavefront");
+  return new FlowRenderer({
+    style: overrides.style ?? "flowline",
+    density: overrides.density ?? (wavefront ? 1.2 : 1.5),
+    trailWidth: overrides.trailWidth ?? (wavefront ? 8 : 2),
+    trailLength: overrides.trailLength ?? (wavefront ? 10 : 100),
+    flowSpeed: overrides.flowSpeed ?? 5,
+    trailCap: wavefront ? "round" : "butt",
+    maxSpeed: 700,
+    flowRepresentation: "flow-from",
+    visualVariables: [{
+      type: "color",
+      field: "Magnitude",
+      stops: [
+        { color: [255, 240, 80,  0.4], value: 0   },
+        { color: [255, 160, 20,  0.7], value: 100 },
+        { color: [230, 40,  20,  0.9], value: 300 },
+        { color: [180, 0,   80,  1.0], value: 700 }
+      ]
+    }]
+  });
+}
+
 async function initFlowLayer(map) {
   const [ImageryTileLayer, FlowRenderer] = await Promise.all([
     $arcgis.import("@arcgis/core/layers/ImageryTileLayer.js"),
     $arcgis.import("@arcgis/core/renderers/FlowRenderer.js")
   ]);
 
-  const serviceUrl = APP_CONFIG.flowServiceUrl || APP_CONFIG.demoFlowServiceUrl;
+  const defaultPeriod = APP_CONFIG.flowPeriods[2]; // 08–12 morgenrush
 
   const flowLayer = new ImageryTileLayer({
-    url: serviceUrl,
+    url: defaultPeriod.url,
     title: "Reisestrømmer",
     visible: false,
-    renderer: new FlowRenderer({
-      density: 0.8,
-      trailWidth: 1.5,
-      trailLength: 200,
-      flowSpeed: 10,
-      color: [...APP_CONFIG.colors.flow, 0.8],
-      flowRepresentation: "flow-from"
-    }),
+    renderer: buildFlowRenderer(FlowRenderer),
     blendMode: "screen",
-    effect: "bloom(1.2, 0.5px, 0.2)"
+    effect: "bloom(1.0, 0.8px, 0)"
   });
 
   map.add(flowLayer);
 
-  if (!APP_CONFIG.flowServiceUrl) {
-    console.log("FlowRenderer: Bruker demo wind-tjeneste (placeholder)");
-  }
-
-  return flowLayer;
+  return { flowLayer, ImageryTileLayerClass: ImageryTileLayer, FlowRendererClass: FlowRenderer };
 }
 
 // ============================================================
@@ -547,7 +560,9 @@ function loadDepartureContent(feature) {
 // UI-KONTROLLER
 // ============================================================
 
-function initUI(view, stationLayer, labelLayer, flowLayer, stopLayer) {
+function initUI(view, map, stationLayer, labelLayer, flowLayer, stopLayer, ImageryTileLayer, FlowRenderer) {
+  // Mutable ref so sliders always point to the current layer
+  const flowRef = { layer: flowLayer };
   const allBtns = ["btn-realtime", "btn-flow"];
 
   function setActiveMode(activeBtn) {
@@ -558,21 +573,109 @@ function initUI(view, stationLayer, labelLayer, flowLayer, stopLayer) {
   document.getElementById("btn-realtime").addEventListener("click", () => {
     stationLayer.visible = true;
     labelLayer.visible = true;
-    flowLayer.visible = false;
+    flowRef.layer.visible = false;
     stopLayer.visible = true;
     setActiveMode("btn-realtime");
     document.getElementById("legend-container").style.display = "block";
     document.getElementById("transport-legend").style.display = "block";
+    document.getElementById("flow-controls").style.display = "none";
   });
 
   document.getElementById("btn-flow").addEventListener("click", () => {
     stationLayer.visible = false;
     labelLayer.visible = false;
-    flowLayer.visible = true;
+    flowRef.layer.visible = true;
     stopLayer.visible = false;
     setActiveMode("btn-flow");
     document.getElementById("legend-container").style.display = "none";
     document.getElementById("transport-legend").style.display = "none";
+    document.getElementById("flow-controls").style.display = "block";
+  });
+
+  // Flowline / Wavefront toggle — bytter ut laget for å tvinge ny renderer
+  let currentStyle = "flowline";
+  document.querySelectorAll(".trail-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      if (btn.dataset.trailType === currentStyle) return;
+      currentStyle = btn.dataset.trailType;
+      document.querySelectorAll(".trail-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+
+      const oldR = flowRef.layer.renderer;
+      map.remove(flowRef.layer);
+      const newLayer = new ImageryTileLayer({
+        url: flowRef.layer.url || APP_CONFIG.flowPeriods[2].url,
+        title: "Reisestrømmer",
+        visible: true,
+        renderer: buildFlowRenderer(FlowRenderer, {
+          style: currentStyle,
+          density: oldR.density,
+          trailWidth: null,   // reset til stil-default
+          trailLength: null,
+          flowSpeed: oldR.flowSpeed
+        }),
+        blendMode: "screen",
+        effect: "bloom(1.0, 0.8px, 0)"
+      });
+      map.add(newLayer);
+      flowRef.layer = newLayer;
+    });
+  });
+
+  // Koble opp flow-stil-sliders
+  function bindSlider(sliderId, valueId, prop) {
+    const slider = document.getElementById(sliderId);
+    const label = document.getElementById(valueId);
+    slider.addEventListener("input", () => {
+      const val = parseFloat(slider.value);
+      label.textContent = val;
+      const r = flowRef.layer.renderer.clone();
+      r[prop] = val;
+      flowRef.layer.renderer = r;
+    });
+  }
+  bindSlider("sl-density", "val-density", "density");
+  bindSlider("sl-speed",   "val-speed",   "flowSpeed");
+  bindSlider("sl-length",  "val-length",  "trailLength");
+  bindSlider("sl-width",   "val-width",   "trailWidth");
+
+  // Periodeknapper — bytter ut laget helt for å tvinge reload
+  const periodBtnsDiv = document.getElementById("period-btns");
+  let activePeriodId = APP_CONFIG.flowPeriods[2].id;
+  APP_CONFIG.flowPeriods.forEach(period => {
+    const btn = document.createElement("button");
+    btn.textContent = period.label;
+    btn.className = "period-btn" + (period.id === activePeriodId ? " active" : "");
+    btn.addEventListener("click", () => {
+      if (period.id === activePeriodId) return;
+      activePeriodId = period.id;
+      periodBtnsDiv.querySelectorAll(".period-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+
+      // Les nåværende renderer-innstillinger
+      const oldRenderer = flowRef.layer.renderer;
+      const overrides = {
+        style: currentStyle,
+        density: oldRenderer.density,
+        trailWidth: oldRenderer.trailWidth,
+        trailLength: oldRenderer.trailLength,
+        flowSpeed: oldRenderer.flowSpeed
+      };
+
+      // Fjern gammelt lag, legg til nytt med ny URL
+      map.remove(flowRef.layer);
+      const newLayer = new ImageryTileLayer({
+        url: period.url,
+        title: "Reisestrømmer",
+        visible: true,
+        renderer: buildFlowRenderer(FlowRenderer, overrides),
+        blendMode: "screen",
+        effect: "bloom(1.0, 0.8px, 0)"
+      });
+      map.add(newLayer);
+      flowRef.layer = newLayer;
+    });
+    periodBtnsDiv.appendChild(btn);
   });
 
   document.getElementById("sidebar-toggle").addEventListener("click", () => {

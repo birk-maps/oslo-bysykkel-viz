@@ -1,17 +1,17 @@
 /* === Oslo Bysykkel - Mørkt tema === */
 
 :root {
-  --bg-primary: #1a1a2e;
-  --bg-surface: #16213e;
-  --bg-card: #1f2b47;
-  --text-primary: #e0e0e0;
-  --text-secondary: #a0a0b0;
-  --accent-cyan: #00d4ff;
-  --accent-orange: #ff6b35;
-  --accent-gold: #ffd700;
-  --accent-purple: #7b2ff7;
-  --border: rgba(255, 255, 255, 0.08);
-  --shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+  --bg-primary: #09090f;
+  --bg-surface: #0d1220;
+  --bg-card: #111a2e;
+  --text-primary: #d0d0dc;
+  --text-secondary: #7a7a90;
+  --accent-cyan: #00b8d9;
+  --accent-orange: #e05a28;
+  --accent-gold: #d4a800;
+  --accent-purple: #6a22e0;
+  --border: rgba(255, 255, 255, 0.06);
+  --shadow: 0 4px 24px rgba(0, 0, 0, 0.6);
   --radius: 12px;
   --header-height: 56px;
 }
@@ -329,6 +329,117 @@ body {
   color: var(--text-secondary);
   margin-top: 12px;
   line-height: 1.5;
+}
+
+/* === Period selector === */
+.period-selector {
+  margin-bottom: 14px;
+}
+
+.period-label {
+  display: block;
+  font-size: 11px;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 6px;
+}
+
+.period-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.period-btn {
+  flex: 1 1 calc(33% - 4px);
+  padding: 5px 4px;
+  font-size: 11px;
+  font-family: "Avenir Next", "Segoe UI", sans-serif;
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  cursor: pointer;
+  text-align: center;
+  transition: background 0.15s, color 0.15s;
+  white-space: nowrap;
+}
+
+.period-btn:hover {
+  background: #1a2540;
+  color: var(--text-primary);
+}
+
+.period-btn.active {
+  background: var(--accent-cyan);
+  color: #07080f;
+  border-color: var(--accent-cyan);
+  font-weight: 600;
+}
+
+/* === Trail type toggle === */
+.trail-type-toggle {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.trail-btn {
+  flex: 1;
+  padding: 6px 8px;
+  font-size: 12px;
+  font-family: "Avenir Next", "Segoe UI", sans-serif;
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.trail-btn:hover { background: #1a2540; color: var(--text-primary); }
+
+.trail-btn.active {
+  background: var(--accent-cyan);
+  color: #07080f;
+  border-color: var(--accent-cyan);
+  font-weight: 600;
+}
+
+/* === Flow controls === */
+.flow-sliders {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.slider-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.slider-row span:first-child {
+  width: 78px;
+  flex-shrink: 0;
+}
+
+.slider-row input[type="range"] {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--accent-cyan);
+  cursor: pointer;
+}
+
+.slider-row span:last-child {
+  width: 36px;
+  flex-shrink: 0;
+  text-align: right;
+  color: var(--accent-cyan);
+  font-size: 0.75rem;
 }
 
 /* === Departure board (Ruter-stil) === */
